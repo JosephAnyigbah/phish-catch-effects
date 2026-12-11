@@ -1,0 +1,10 @@
+grouping,group,n,n_treated,effect,ci_low,ci_high,publishable
+role,academic,597,101,0.0942,-0.0249,0.2092,yes
+role,non-academic,540,95,0.0759,-0.0469,0.2041,yes
+role,non-academic tech,114,28,0.0916,-0.1794,0.3448,yes
+age3,<=34,499,78,0.1076,-0.0355,0.2457,yes
+age3,35-49,636,112,0.0919,-0.0722,0.258,yes
+age3,50+,134,36,0.085,-0.128,0.2876,yes
+prior,no prior click,711,100,0.1129,-0.0301,0.2619,yes
+prior,prior click,191,42,0.0605,-0.157,0.2753,yes
+prior,history unknown,367,84,0.0808,-0.1103,0.2702,yes

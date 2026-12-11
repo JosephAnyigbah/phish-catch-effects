@@ -1,0 +1,8 @@
+scale,mean,std,count,optimism_bias,risk_perception,negative_emotions,acceptance,self_efficacy,locus_of_control,training_intention
+optimism_bias,1.02,1.171,677.0,1.0,-0.01,-0.1,0.02,0.33,0.23,0.06
+risk_perception,6.362,0.647,986.0,-0.01,1.0,0.15,0.24,-0.02,0.01,0.2
+negative_emotions,1.545,0.692,986.0,-0.1,0.15,1.0,0.06,-0.2,-0.14,0.23
+acceptance,5.349,0.996,986.0,0.02,0.24,0.06,1.0,-0.05,0.13,0.19
+self_efficacy,5.539,0.96,675.0,0.33,-0.02,-0.2,-0.05,1.0,0.31,0.02
+locus_of_control,4.356,0.826,620.0,0.23,0.01,-0.14,0.13,0.31,1.0,-0.1
+training_intention,3.806,1.362,986.0,0.06,0.2,0.23,0.19,0.02,-0.1,1.0

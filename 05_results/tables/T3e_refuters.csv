@@ -1,0 +1,4 @@
+refuter,value,new_effect,p
+estimate (linear backdoor),0.1,,
+placebo_treatment_refuter,0.1,-0.0,0.0
+random_common_cause,0.1,0.1,0.92

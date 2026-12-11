@@ -1,0 +1,4 @@
+grouping,test,F,df,p
+role,all group effects equal,0.039,"2, 1266",0.9613
+age3,all group effects equal,0.015,"2, 1266",0.985
+prior,all group effects equal,0.289,"2, 1266",0.7489

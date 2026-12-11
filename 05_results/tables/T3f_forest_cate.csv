@@ -1,0 +1,7 @@
+statistic,value
+p5,0.036
+p25,0.0544
+median,0.0822
+p75,0.1049
+p95,0.161
+mean (compare with ATE),0.0857

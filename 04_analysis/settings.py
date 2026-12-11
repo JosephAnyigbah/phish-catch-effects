@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 # ---- mode -------------------------------------------------------------
-DATA_MODE = "rehearsal"            # "rehearsal" (demo) or "real"
+DATA_MODE = "real"                 # "rehearsal" (demo) or "real"
 SEED = 2027
 
 # ---- paths ------------------------------------------------------------

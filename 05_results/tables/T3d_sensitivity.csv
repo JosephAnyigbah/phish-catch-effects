@@ -1,0 +1,4 @@
+check,lower,upper,robustness_value
+click4: bounds if hidden confounding is as strong as cf_y = cf_d = 0.03,0.0672,0.1287,0.0973
+report4: bounds if hidden confounding is as strong as cf_y = cf_d = 0.03,-0.0899,-0.0175,0.0436
+negative control: Sim 3 'effect' on Sim 2 clicking (should be near 0),-0.0051,0.1644,

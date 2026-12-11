@@ -1,0 +1,5 @@
+outcome,planted_shift,unplanted_effect_same_splits,planted_run_effect,recovered_shift,ci95_low,ci95_high,ci_covers_original_plus_shift,power_to_detect_shift
+click4,0.05,0.101,0.1346,0.0336,0.0355,0.2337,yes,0.17
+click4,0.1,0.101,0.1998,0.0988,0.1063,0.2932,yes,0.55
+report4,-0.05,-0.0461,-0.1005,-0.0544,-0.1765,-0.0246,yes,0.25
+report4,-0.1,-0.0461,-0.1374,-0.0912,-0.2282,-0.0466,yes,0.58

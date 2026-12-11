@@ -1,0 +1,38 @@
+quantity,rebuilt,baseline,status
+H2 chi-square (df 15),208.76,208.46,REPLICATED
+a path (std): optimism_bias,-0.056,-0.056,REPLICATED
+b path (std): optimism_bias,0.072,0.073,REPLICATED
+indirect B: optimism_bias,-0.01,-0.01,REPLICATED
+indirect SE: optimism_bias,0.009,0.009,REPLICATED
+a path (std): risk_perception,-0.006,-0.006,REPLICATED
+b path (std): risk_perception,0.124,0.124,REPLICATED
+indirect B: risk_perception,-0.002,-0.002,REPLICATED
+indirect SE: risk_perception,0.009,0.009,REPLICATED
+a path (std): negative_emotions,0.216,0.217,REPLICATED
+b path (std): negative_emotions,0.217,0.217,REPLICATED
+indirect B: negative_emotions,0.116,0.116,REPLICATED
+indirect SE: negative_emotions,0.026,0.026,REPLICATED
+a path (std): acceptance,0.1,0.1,REPLICATED
+b path (std): acceptance,0.155,0.154,REPLICATED
+indirect B: acceptance,0.038,0.038,REPLICATED
+indirect SE: acceptance,0.015,0.015,REPLICATED
+a path (std): self_efficacy,-0.16,-0.16,REPLICATED
+b path (std): self_efficacy,0.094,0.094,REPLICATED
+indirect B: self_efficacy,-0.037,-0.037,REPLICATED
+indirect SE: self_efficacy,0.017,0.017,REPLICATED
+a path (std): locus_of_control,-0.068,-0.068,REPLICATED
+b path (std): locus_of_control,-0.11,-0.11,REPLICATED
+indirect B: locus_of_control,0.018,0.018,REPLICATED
+indirect SE: locus_of_control,0.012,0.012,REPLICATED
+total indirect B,0.124,0.124,REPLICATED
+total indirect SE,0.039,0.039,REPLICATED
+total effect B,0.061,0.062,REPLICATED
+total effect SE,0.077,0.077,REPLICATED
+CR2 indirect B (residual covariances freed): optimism_bias,-0.011,,new (no baseline value)
+CR2 indirect B (residual covariances freed): risk_perception,-0.002,,new (no baseline value)
+CR2 indirect B (residual covariances freed): negative_emotions,0.115,,new (no baseline value)
+CR2 indirect B (residual covariances freed): acceptance,0.04,,new (no baseline value)
+CR2 indirect B (residual covariances freed): self_efficacy,-0.038,,new (no baseline value)
+CR2 indirect B (residual covariances freed): locus_of_control,0.025,,new (no baseline value)
+H1 total effect B (n = 934),0.086,0.086,REPLICATED
+H1 total effect SE,0.044,0.043,REPLICATED
