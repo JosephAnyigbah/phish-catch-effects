@@ -9,10 +9,10 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "04_analysis"))
 import settings as S                     # noqa: E402
-from common import leading_number, event, parse_timestamp   # noqa: E402
+from common import leading_number, event, parse_timestamp, plan_fingerprint   # noqa: E402
+import stats_rules as SR                 # noqa: E402
 
 imp = importlib.import_module("02_fetch_import")
-knust = importlib.import_module("02b_import_knust")
 
 
 def test_leading_number_reads_likert_labels():
@@ -83,39 +83,6 @@ def test_sample_rules_and_scoring():
     assert clean.loc[0, "caught3"] == 1 and clean.loc[1, "caught3"] == 0
 
 
-def test_knust_import_rules():
-    cb = pd.read_csv(S.ROOT / "02_instrument" / "knust_codebook.csv")
-    row = {c: 4 for c in cb["survey_column"]}
-    row.update({"rp5": 1, "att_ti": 3, "att_lc": 7, "se1": 5, "lc1": 2})
-    bad = dict(row, att_ti=5)
-    flat = {c: 4 for c in cb["survey_column"]}
-    skipped = dict(row, **{f"lc{i}": np.nan for i in range(1, 13)}, att_lc=np.nan, se2=6)
-    raw = pd.DataFrame([row, bad, flat, skipped])
-    raw["staff_category"] = ["academic", "administrative", "technical", "academic"]
-    out, screen = knust.clean_knust(raw, cb)
-    assert len(out) == 2 and out["lc1"].iloc[0] == 6       # lc1 reversed on a 1-7 scale
-    assert out["lc1"].isna().iloc[1]                       # skipped section E is kept, not failed
-    assert out["staff_category"].iloc[0] == "academic"     # context answers carried through
-    assert "consent1" not in out.columns                   # consent ticks never reach the analysis file
-
-
-def test_knust_consent_rule():
-    cb = pd.read_csv(S.ROOT / "02_instrument" / "knust_codebook.csv")
-    row = {c: 4 for c in cb["survey_column"]}
-    row.update({"rp5": 1, "att_ti": 3, "att_lc": 7, "se1": 5})
-    raw = pd.DataFrame([row, row.copy(), row.copy(), row.copy()])
-    raw["se2"] = [3, 5, 6, 2]                              # rows differ, so none is a duplicate
-    for i in range(1, 6):
-        raw[f"consent{i}"] = ["Yes", "1", "Yes", "Yes"]
-    raw.loc[2, "consent5"] = ""                            # one box left empty
-    raw.loc[3, "consent3"] = "No"                          # one box answered no
-    out, screen = knust.clean_knust(raw, cb)
-    assert len(out) == 2
-    assert int(screen.set_index("rule").loc["no_consent", "n_flagged"]) == 2
-    with pytest.raises(SystemExit):                        # a partial set of consent columns is refused
-        knust.clean_knust(raw.drop(columns=["consent4"]), cb)
-
-
 def test_no_post_treatment_controls():
     assert not set(S.COVARIATES) & set(S.MEDIATORS + ["training_intention"])
 
@@ -123,3 +90,51 @@ def test_no_post_treatment_controls():
 def test_settings_are_sane():
     assert S.DATA_MODE in ("rehearsal", "real")
     assert 0 < S.PS_CLIP < 0.1 and S.N_FOLDS >= 2
+
+
+def test_holm_matches_textbook():
+    # p = .01, .04, .03, .005 -> ranks 4, 1, 2, 3 -> .02, .03, .06, .06 after the running maximum
+    assert np.allclose(SR.holm([0.01, 0.04, 0.03, 0.005]), [0.03, 0.06, 0.06, 0.02])
+    assert SR.holm([0.9, 0.8])[0] == 1.0                     # capped at 1
+
+
+def test_tost_and_margin_curve():
+    p, lo, hi, eq = SR.tost(0.0, 0.01, 0.05)
+    assert eq and p < 0.001 and np.isclose(hi, 0.01645, atol=1e-4)
+    p, lo, hi, eq = SR.tost(0.02, 0.03, 0.05)                 # 90% CI -0.029 to 0.069 crosses +0.05
+    assert not eq and p > 0.05
+    assert np.isclose(SR.margin_curve(0.02, 0.03), 0.02 + 1.6449 * 0.03, atol=1e-3)
+
+
+def test_verdict_classes():
+    assert SR.verdict(0.15, 0.03, 0.001, 0.05, +1).startswith("EFFECT as hypothesised")
+    assert SR.verdict(-0.15, 0.03, 0.001, 0.05, +1).startswith("EFFECT OPPOSITE")
+    assert SR.verdict(0.0, 0.01, 0.9, 0.05, +1).startswith("EQUIVALENT")
+    assert SR.verdict(0.02, 0.036, 0.6, 0.05, +1).startswith("INCONCLUSIVE")
+
+
+def test_aggregate_reps_median_rule():
+    th, se = SR.aggregate_reps([0.1, 0.2, 0.3], [0.05, 0.05, 0.05])
+    assert th == 0.2 and np.isclose(se, np.sqrt(0.05 ** 2 + 0.1 ** 2))   # spread across splits widens the SE
+
+
+def test_positive_control_plants_the_shift():
+    rng = np.random.default_rng(1)
+    n = 200_000
+    d = rng.binomial(1, 0.3, n)
+    y = rng.binomial(1, 0.2, n).astype(float)
+    up = SR.plant_effect(y, d, 0.05, rng)
+    down = SR.plant_effect(y, d, -0.05, rng)
+    assert np.array_equal(up[d == 0], y[d == 0])             # untreated never touched
+    assert abs((up[d == 1].mean() - y[d == 1].mean()) - 0.05) < 0.005
+    assert abs((down[d == 1].mean() - y[d == 1].mean()) + 0.05) < 0.005
+
+
+def test_freeze_ignores_data_mode_only():
+    fp = plan_fingerprint()
+    assert set(fp) == set(S.FROZEN_FILES) and all(len(v) == 64 for v in fp.values())
+
+
+def test_margin_is_set_and_family_is_fixed():
+    assert 0 < S.MARGIN < 0.2 and S.MARGIN in S.MARGIN_CHECKS
+    assert list(S.CONFIRMATORY) == ["H1", "H2", "H3", "H4"]

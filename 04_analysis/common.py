@@ -74,3 +74,46 @@ def parse_timestamp(x):
     if re.match(r"\d{2}/\d{2}/\d{4}", s):                       # day first, as in the export
         return pd.to_datetime(s, dayfirst=True, errors="coerce")
     return pd.to_datetime(s, errors="coerce")
+
+
+# ---- analysis-plan freeze (replaces the OSF gate for this public-data study) ----
+def plan_fingerprint():
+    """SHA-256 of each frozen file. Line endings are normalised, so Windows and Colab agree.
+    The DATA_MODE line of settings.py is left out, because it must change after the freeze."""
+    import hashlib
+    out = {}
+    for rel in S.FROZEN_FILES:
+        text = (S.ROOT / rel).read_text(encoding="utf-8").replace("\r\n", "\n")
+        lines = [ln.rstrip() for ln in text.split("\n") if not ln.startswith("DATA_MODE")]
+        out[rel] = hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
+    return out
+
+
+def read_freeze():
+    if not S.FREEZE_FILE.exists():
+        return None
+    rows = {}
+    for ln in S.FREEZE_FILE.read_text(encoding="utf-8").splitlines():
+        if ln.startswith("sha256 "):
+            _, digest, rel = ln.split(" ", 2)
+            rows[rel.strip()] = digest
+    return rows
+
+
+def require_frozen_plan():
+    """Real-data steps call this first. Demo runs are never blocked."""
+    if S.DATA_MODE != "real":
+        return
+    frozen = read_freeze()
+    if frozen is None:
+        sys.exit("STOP: the analysis plan is not frozen.\n"
+                 "Fix: set DATA_MODE back to \"rehearsal\", run python tools/freeze_plan.py, commit, "
+                 f"tag {S.PLAN_TAG}, push the tag, then set DATA_MODE = \"real\" again.")
+    now = plan_fingerprint()
+    changed = [rel for rel in S.FROZEN_FILES if frozen.get(rel) != now[rel]]
+    if changed:
+        sys.exit("STOP: these frozen files changed after the freeze:\n  " + "\n  ".join(changed) +
+                 "\nFix: undo the change (git checkout -- <file>). If the change is a real correction, "
+                 "record it in 01_audit/deviations.md with the reason, freeze again as analysis-plan-v2, "
+                 "and report the deviation in the paper.")
+    print(f"Analysis plan frozen ({S.PLAN_TAG}). Fingerprint matches.")

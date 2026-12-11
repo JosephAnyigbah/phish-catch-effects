@@ -1,7 +1,6 @@
 """Step 01: build REHEARSAL data from the baseline's reported numbers. Never report these numbers.
 Run:     python 04_analysis/01_rehearsal_data.py
 Output:  03_data/rehearsal/REHEARSAL_staff.csv   (same columns as the real clean table)
-         03_data/rehearsal/REHEARSAL_knust.csv   (a pretend KNUST survey for the invariance demo)
          03_data/rehearsal/REHEARSAL_truth.csv   (the effects planted in the data)
 Sources of the numbers: sample shape and rates (paper 3.2.1, 4.1), a- and b-paths (Fig 3),
 scale correlations (Tab 3). Shapes not reported are ASSUMPTION and marked below.
@@ -127,31 +126,16 @@ df["negative_emotions"] = df[[f"ne{i}" for i in range(1, 11)]].mean(axis=1)
 df["training_intention"] = df[[f"ti{i}" for i in range(1, 6)]].mean(axis=1)
 df["site"] = "open_data"
 
-# pretend KNUST survey: five scales, all items, one intercept shifted (partial scalar demo)
-K = 250
-Lk = rng.multivariate_normal(np.zeros(6), R, K)
-kn = pd.DataFrame({"id": np.arange(1, K + 1), "site": "knust"})
-for key, arr in {"ob_self": likert(-0.6 * Lk[:, 0] + 0.8 * rng.normal(0, 1, K), 2, 1, 7, shift=-0.5),
-                 "ob_peer": likert(0.6 * Lk[:, 0] + 0.8 * rng.normal(0, 1, K), 2, 1, 7, shift=0.5),
-                 "se": likert(Lk[:, 4], 4, 1, 7, shift=1.2), "rp": likert(Lk[:, 1], 5, 1, 7, shift=2.3),
-                 "lc": likert(Lk[:, 5], 12, 1, 7, loading=0.6),
-                 "ti": likert(rng.normal(0, 1, K), 5, 1, 7, shift=0.3)}.items():
-    for j in range(arr.shape[1]):
-        kn[item_name(key, j)] = arr[:, j]
-kn["se3"] = np.clip(kn["se3"] - 1, 1, 7)          # planted non-invariant intercept (rehearsal truth)
-
 truth = pd.DataFrame({"quantity": ["click effect, no prior click", "click effect, prior click",
-                                   "click effect, history unknown", "report effect (direct -0.05, plus about -0.01 through extra clicking)",
-                                   "KNUST non-invariant item"],
-                      "planted_value": [0.06, 0.16, 0.06, -0.06, "se3 intercept"]})
+                                   "click effect, history unknown", "report effect (direct -0.05, plus about -0.01 through extra clicking)"],
+                      "planted_value": [0.06, 0.16, 0.06, -0.06]})
 
 if __name__ == "__main__":
-    banner("Step 01", "build rehearsal data", ["REHEARSAL_staff.csv", "REHEARSAL_knust.csv", "REHEARSAL_truth.csv"])
+    banner("Step 01", "build rehearsal data", ["REHEARSAL_staff.csv", "REHEARSAL_truth.csv"])
     S.REHEARSAL_DIR.mkdir(parents=True, exist_ok=True)
     df.to_csv(S.REHEARSAL_DIR / "REHEARSAL_staff.csv", index=False)
-    kn.to_csv(S.REHEARSAL_DIR / "REHEARSAL_knust.csv", index=False)
     truth.to_csv(S.REHEARSAL_DIR / "REHEARSAL_truth.csv", index=False)
-    print(f"  {N} rehearsal staff ({pub.sum()} pass the published rule), {K} rehearsal KNUST staff")
+    print(f"  {N} rehearsal staff ({pub.sum()} pass the published rule)")
     print("  caught in Sim 3: {:.1%}   clicked Sim 4: {:.1%}   reported Sim 4: {:.1%}".format(
         caught3.mean(), click4.mean(), report4.mean()))
     done("python 04_analysis/03_screening.py")

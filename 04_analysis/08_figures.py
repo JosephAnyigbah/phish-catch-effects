@@ -101,4 +101,4 @@ if tp.exists():
     finish(fig, "Fig5_forest_spread")
 else:
     print("  Fig5 skipped: step 06 did not write forest estimates (EconML missing?)")
-done("Rscript 04_analysis/07_invariance.R   (if not run yet)")
+done("python tools/make_release.py   (real run only, after the tables are checked)")

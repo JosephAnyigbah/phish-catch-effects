@@ -1,9 +1,10 @@
 """Step 06: effect of being caught in Simulation 3 on Simulation 4 behaviour (primary objective).
 Run:     python 04_analysis/06_causal_dml.py
-Output:  T2_ate.csv (average effects), T3_gates.csv (group effects), T3b_heterogeneity.csv,
-         T3c_page_contrast.csv, T3d_sensitivity.csv, T3e_refuters.csv, T3f_forest_cate.csv
+Output:  T2_ate.csv (average effects), T2b_confirmatory.csv (H1 to H4: Holm, equivalence, verdict),
+         T3_gates.csv (group effects), T3b_heterogeneity.csv, T3c_page_contrast.csv,
+         T3d_sensitivity.csv, T3e_refuters.csv, T3f_forest_cate.csv
 Rules:   adjust ONLY for variables measured before Simulation 3 (settings.COVARIATES).
-         On real data, run this only after the preregistration is posted on OSF.
+         On real data this step runs only after the analysis plan is frozen (tools/freeze_plan.py).
 """
 import warnings
 
@@ -17,7 +18,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 import settings as S
-from common import banner, done, load_staff, save_table
+from common import banner, done, load_staff, require_frozen_plan, save_table
+import stats_rules as SR
 
 warnings.filterwarnings("ignore")
 np.random.seed(S.SEED)                        # DoubleML sample splits use the global seed
@@ -45,7 +47,8 @@ def evalue(rr):
 
 
 banner("Step 06", "causal arm (double machine learning)",
-       ["T2_ate", "T3_gates", "T3b_heterogeneity", "T3c_page_contrast", "T3d_sensitivity", "T3e_refuters", "T3f_forest_cate"])
+       ["T2_ate", "T2b_confirmatory", "T3_gates", "T3b_heterogeneity", "T3c_page_contrast", "T3d_sensitivity", "T3e_refuters", "T3f_forest_cate"])
+require_frozen_plan()
 d = load_staff()
 s = d[d[f"rule_{S.SAMPLE_RULE_CAUSAL}"] == 1].dropna(subset=[S.TREATMENT] + S.OUTCOMES).reset_index(drop=True)
 X = S.COVARIATES
@@ -81,6 +84,14 @@ for gname, levels in S.GROUPS.items():
                       "effect": round(ci.loc[lv, "effect"], 4), "ci_low": round(ci.loc[lv, "2.5 %"], 4),
                       "ci_high": round(ci.loc[lv, "97.5 %"], 4),
                       "publishable": "yes" if n_treat >= S.MIN_CELL else f"no: fewer than {S.MIN_CELL} treated"})
+    if gname == "prior" and {"prior click", "no prior click"} <= set(groups.columns):
+        # H3: prior-click group effect minus no-prior-click group effect, every split repetition
+        models = gate.blp_model if isinstance(gate.blp_model, list) else [gate.blp_model]
+        cvec = np.array([1.0 if c == "prior click" else -1.0 if c == "no prior click" else 0.0
+                         for c in groups.columns])
+        tt = [mdl.t_test(cvec) for mdl in models]
+        h3_theta, h3_se = SR.aggregate_reps([float(np.ravel(x.effect)[0]) for x in tt],
+                                           [float(np.ravel(x.sd)[0]) for x in tt])
     ols = gate.blp_model[0] if isinstance(gate.blp_model, list) else gate.blp_model
     k = len(groups.columns)
     if k > 1:
@@ -106,6 +117,33 @@ t3c = pd.DataFrame([{"contrast": "page shown (compromised) vs click only", "n": 
                      "p": round(pc.pval[0], 4)}])
 print("\nTraining-page contrast:\n" + t3c.to_string(index=False))
 save_table(t3c, "T3c_page_contrast")
+
+# ---- 3b. confirmatory family H1 to H4: Holm, equivalence (TOST) and the pre-committed verdict ----
+from scipy.stats import norm
+est = {"H1": ("click4 average effect", fitted[("click4", PRIMARY)].coef[0], fitted[("click4", PRIMARY)].se[0]),
+       "H2": ("report4 average effect", fitted[("report4", PRIMARY)].coef[0], fitted[("report4", PRIMARY)].se[0]),
+       "H3": ("click4 effect: prior click minus no prior click", h3_theta, h3_se),
+       "H4": ("click4: page shown minus click only (Sim 3 clickers)", pc.coef[0], pc.se[0])}
+keys = list(S.CONFIRMATORY)
+raw_p = [2 * (1 - norm.cdf(abs(est[h][1] / est[h][2]))) for h in keys]
+adj_p = SR.holm(raw_p)
+crows = []
+for h, p_raw, p_adj in zip(keys, raw_p, adj_p):
+    label, th, se = est[h]
+    p_t, lo90, hi90, _ = SR.tost(th, se, S.MARGIN)
+    row = {"hypothesis": h, "estimate_of": label, "effect": round(th, 4), "SE": round(se, 4),
+           "ci95_low": round(th - SR.Z95 * se, 4), "ci95_high": round(th + SR.Z95 * se, 4),
+           "p_raw": round(p_raw, 4), "p_holm": round(p_adj, 4),
+           "ci90_low": round(lo90, 4), "ci90_high": round(hi90, 4), "p_tost": round(p_t, 4),
+           "equivalence_needs_margin_of": round(SR.margin_curve(th, se), 4),
+           "power_at_margin": round(SR.power_at(S.MARGIN, se), 2)}
+    for m_ in S.MARGIN_CHECKS:
+        row[f"verdict_at_{m_:g}"] = SR.verdict(th, se, p_adj, m_, S.CONFIRMATORY[h], S.ALPHA)
+    crows.append(row)
+t2b = pd.DataFrame(crows)
+print(f"\nConfirmatory family H1 to H4 (Holm). Margin {S.MARGIN} ({S.MARGIN_ANCHOR}):\n"
+      + t2b[["hypothesis", "effect", "ci95_low", "ci95_high", "p_holm", f"verdict_at_{S.MARGIN:g}"]].to_string(index=False))
+save_table(t2b, "T2b_confirmatory")
 
 # ---- 4. sensitivity to hidden confounding, and a negative-control outcome ----
 srows = []
@@ -170,4 +208,4 @@ except Exception as e:                           # noqa: BLE001
     t3f = pd.DataFrame([{"statistic": f"EconML not run: {type(e).__name__}: {e}", "value": np.nan}])
 print("\nCausal forest, exploratory only (never use single-person estimates to target anyone):\n" + t3f.to_string(index=False))
 save_table(t3f, "T3f_forest_cate")
-done("python 04_analysis/08_figures.py   (then Rscript 04_analysis/07_invariance.R)")
+done("python 04_analysis/06b_positive_control.py")

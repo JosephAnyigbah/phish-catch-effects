@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "phish-catch-effects: double machine learning estimates of phishing-simulation effects on staff clicking and reporting"
+authors:
+  - family-names: Ayippey
+    given-names: Nahimatu
+  - family-names: Anyigbah
+    given-names: Joseph Edem
+  - family-names: Gyimah
+    given-names: Grace Badu
+  - family-names: Osei
+    given-names: Eric Opoku
+    orcid: "https://orcid.org/0000-0002-9871-3900"
+license: MIT
+repository-code: "https://github.com/JosephAnyigbah/-phish-catch-effects"

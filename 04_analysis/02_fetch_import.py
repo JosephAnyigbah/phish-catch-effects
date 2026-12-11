@@ -169,4 +169,4 @@ if __name__ == "__main__":
     for rule, n in S.EXPECTED_N.items():
         got = int(clean[f"rule_{rule}"].sum())
         print(f"  {rule:9s} rule: N = {got} (expected {n}) {'OK' if got == n else 'CHECK: differs'}")
-    done("set DATA_MODE = 'real' in settings.py only after the preregistration is posted, then run step 03")
+    done("freeze the plan (python tools/freeze_plan.py, then commit and push the tag), set DATA_MODE = 'real', then run step 03")

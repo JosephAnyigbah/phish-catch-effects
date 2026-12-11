@@ -9,10 +9,11 @@ import pandas as pd
 import statsmodels.formula.api as smf
 
 import settings as S
-from common import banner, done, load_staff, save_table
+from common import banner, done, load_staff, require_frozen_plan, save_table
 from fiml import PathModel
 
 banner("Step 04", "baseline rebuild (benchmark)", ["T1_replication"])
+require_frozen_plan()
 d = load_staff()
 s = d[d[f"rule_{S.SAMPLE_RULE_BENCHMARK}"] == 1]
 cols = ["lvl3"] + S.CONTROLS_BENCHMARK + S.MEDIATORS + ["training_intention"]
@@ -57,4 +58,4 @@ t1["status"] = np.where(t1["baseline"].isna(), "new (no baseline value)",
 print(t1.to_string(index=False))
 print(f"\nReplicated: {(t1.status == 'REPLICATED').sum()} of {(t1.status != 'new (no baseline value)').sum()} comparable rows")
 save_table(t1, "T1_replication")
-done("python 04_analysis/05_measurement.py")
+done("python 04_analysis/06_causal_dml.py")

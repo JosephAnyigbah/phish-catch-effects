@@ -2,7 +2,10 @@
 
 Change DATA_MODE to "real" only after:
   1. 02_fetch_import.py has built 03_data/clean/staff_clean.csv, and
-  2. the preregistration (06_docs/PREREGISTRATION.md) is posted on OSF.
+  2. the analysis plan is frozen: python tools/freeze_plan.py, then commit, tag
+     analysis-plan-v1 and push the tag (README, "Freeze the plan").
+Steps 04, 06 and 06b refuse to run on real data if anything below changed after the freeze.
+The DATA_MODE line is the only line you may change after the freeze.
 """
 from pathlib import Path
 
@@ -50,6 +53,27 @@ GROUPS = {
 }
 MIN_CELL = 10                       # never publish a table cell below this
 
+# ---- null plan (fixed before any adjusted model on real data) -----------
+# Smallest effect of interest, as a risk difference. Anchor: the security office's unit of
+# decision, "5 more (or fewer) of every 100 caught staff" (proposal Section 6.5).
+# Set by the supervisor (December 2026). Never change it after the freeze.
+MARGIN = 0.05
+MARGIN_ANCHOR = "decision anchor: 5 of every 100 caught staff (proposal 6.5)"
+MARGIN_CHECKS = [0.025, 0.05, 0.10]     # verdict also shown at half and twice the margin
+ALPHA = 0.05
+# Confirmatory family, Holm-adjusted together. Everything else in the tables is supporting.
+#   H1: click4 average effect (expected +)     H2: report4 average effect (expected -)
+#   H3: prior-click minus no-prior-click group effect on click4 (expected +)
+#   H4: page shown minus click only, among Sim 3 clickers, on click4 (expected -)
+CONFIRMATORY = {"H1": +1, "H2": -1, "H3": +1, "H4": -1}
+# Positive control: shifts planted into the real outcome, in units of the margin
+PLANT_MULTIPLES = [1, 2]
+
+# ---- analysis-plan freeze ---------------------------------------------
+PLAN_TAG = "analysis-plan-v1"
+FREEZE_FILE = ROOT / "06_docs" / "PLAN_FREEZE.txt"
+FROZEN_FILES = ["04_analysis/settings.py", "04_analysis/stats_rules.py", "06_docs/ANALYSIS_PLAN.md"]
+
 # ---- benchmark path model ---------------------------------------------
 MEDIATORS = ["optimism_bias", "risk_perception", "negative_emotions",
              "acceptance", "self_efficacy", "locus_of_control"]
@@ -73,7 +97,7 @@ BASELINE_H2 = {"chi2": 208.46, "df": 15,
 BASELINE_H1_TOTAL = (0.086, 0.043)  # Tab 4: B and SE
 CLOSE_ENOUGH = 0.005                # |rebuilt - reported| for "replicated"
 
-# ---- scales tested at KNUST (items as named in the clean table) -------
+# ---- scale items (items as named in the clean table; used by the rehearsal builder) ----
 SCALE_ITEMS = {
     "optimism_self": ["ob_self1", "ob_self2"],
     "optimism_peer": ["ob_peer1", "ob_peer2"],

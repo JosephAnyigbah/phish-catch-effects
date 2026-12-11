@@ -1,0 +1,9 @@
+Analysis plan freeze for analysis-plan-v1
+Frozen at (UTC): 2026-12-11 11:17
+Parent commit: 439148f
+Margin: 0.05 (decision anchor: 5 of every 100 caught staff (proposal 6.5))
+Confirmatory family (Holm): H1, H2, H3, H4
+
+sha256 2281192dd0c77af1732043eee86d79591523c880aba6c312eff4a6f704efdfa6 04_analysis/settings.py
+sha256 fc0beffb167554721ec78304b13adeb89e5d52ef7a805c4d56bd23a2c2e03c06 04_analysis/stats_rules.py
+sha256 b067f628821e207daa764fe9734a6fd5ff29f772ff3ec53abf4380c736f38d87 06_docs/ANALYSIS_PLAN.md

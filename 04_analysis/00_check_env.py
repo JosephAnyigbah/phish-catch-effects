@@ -11,7 +11,7 @@ import warnings
 warnings.filterwarnings("ignore")      # some packages print harmless warnings the first time they load
 
 NEEDED = ["numpy", "pandas", "scipy", "statsmodels", "sklearn", "doubleml", "econml",
-          "dowhy", "semopy", "matplotlib", "openpyxl"]
+          "dowhy", "matplotlib", "openpyxl"]
 
 print("Python", platform.python_version(), "on", platform.system(), platform.machine())
 if sys.version_info < (3, 11):

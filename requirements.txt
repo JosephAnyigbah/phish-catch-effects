@@ -7,8 +7,6 @@ scikit-learn==1.9.1
 DoubleML==0.11.4
 econml==0.17.0
 dowhy==0.14
-semopy==2.3.11
 matplotlib==3.11.2
 openpyxl==3.1.5
 pytest==9.2.0
-# R step (07_invariance.R): R 4.2 or later with lavaan and semTools (tested: lavaan 0.6.17, semTools 0.5.6)
